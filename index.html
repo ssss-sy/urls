@@ -979,19 +979,6 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     if (qrUrlText) qrUrlText.textContent = siteLabel;
     if (qrOpenLink) qrOpenLink.href = siteUrl;
 
-    /* شعار الموقع كصورة SVG مضمّنة — يُرسم داخل QR وداخل Canvas */
-    var MARK_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">' +
-      '<defs>' +
-      '<linearGradient id="b" x1="4" y1="2" x2="44" y2="46" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#43303a"/><stop offset="1" stop-color="#241a20"/></linearGradient>' +
-      '<linearGradient id="g" x1="8" y1="6" x2="40" y2="42" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#f4dfb4"/><stop offset=".55" stop-color="#d9b56c"/><stop offset="1" stop-color="#b98f45"/></linearGradient>' +
-      '</defs>' +
-      '<rect x="2" y="2" width="44" height="44" rx="12" fill="url(#b)"/>' +
-      '<rect x="2.6" y="2.6" width="42.8" height="42.8" rx="11.4" fill="none" stroke="url(#g)" stroke-opacity=".5" stroke-width="1.2"/>' +
-      '<g fill="none" stroke="url(#g)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" transform="translate(10.8 10.8) scale(1.2)">' +
-      '<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/>' +
-      '<path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>' +
-      '</g></svg>';
-    var MARK_URI = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(MARK_SVG);
     var qrModel = null;
 
     function qrToRows(qr) {
@@ -1066,6 +1053,50 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       }, 'image/png');
     }
 
+    function roundedRect(ctx, x, y, size, radius) {
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(x, y, size, size, radius);
+      else ctx.rect(x, y, size, size);
+    }
+
+    /* يرسم الشعار مباشرة على Canvas دون صورة SVG، حتى لا يغيّر الوضع الليلي ألوانه */
+    function drawMark(ctx, x, y, size) {
+      function gradient(from, to, stops) {
+        var g = ctx.createLinearGradient(from[0], from[1], to[0], to[1]);
+        stops.forEach(function (stop) { g.addColorStop(stop[0], stop[1]); });
+        return g;
+      }
+      function gold() {
+        return gradient([8, 6], [40, 42], [[0, '#f4dfb4'], [0.55, '#d9b56c'], [1, '#b98f45']]);
+      }
+
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(size / 48, size / 48);
+
+      ctx.fillStyle = gradient([4, 2], [44, 46], [[0, '#43303a'], [1, '#241a20']]);
+      roundedRect(ctx, 2, 2, 44, 12);
+      ctx.fill();
+
+      ctx.globalAlpha = 0.5;
+      ctx.strokeStyle = gold();
+      ctx.lineWidth = 1.2;
+      roundedRect(ctx, 2.6, 2.6, 42.8, 11.4);
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+
+      ctx.translate(10.8, 10.8);
+      ctx.scale(1.2, 1.2);
+      ctx.strokeStyle = gold();
+      ctx.lineWidth = 2.4;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      document.querySelectorAll('#logoMark path').forEach(function (path) {
+        ctx.stroke(new Path2D(path.getAttribute('d')));
+      });
+      ctx.restore();
+    }
+
     function downloadQr() {
       if (!qrModel) return;
       setQrStatus('جارٍ تجهيز الصورة…', false);
@@ -1096,24 +1127,14 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         }
       }
 
-      var logo = new Image();
-      logo.onload = function () {
-        var box = Math.round(size * 0.22);
-        var pad = Math.round(box * 0.14);
-        var pos = Math.round((size - box) / 2);
-        ctx.fillStyle = '#ffffff';
-        ctx.beginPath();
-        if (typeof ctx.roundRect === 'function') {
-          ctx.roundRect(pos - pad, pos - pad, box + pad * 2, box + pad * 2, Math.round(box * 0.26));
-        } else {
-          ctx.rect(pos - pad, pos - pad, box + pad * 2, box + pad * 2);
-        }
-        ctx.fill();
-        ctx.drawImage(logo, pos, pos, box, box);
-        saveQrPng(canvas);
-      };
-      logo.onerror = function () { saveQrPng(canvas); };
-      logo.src = MARK_URI;
+      var box = Math.round(size * 0.22);
+      var pad = Math.round(box * 0.14);
+      var pos = Math.round((size - box) / 2);
+      ctx.fillStyle = '#ffffff';
+      roundedRect(ctx, pos - pad, pos - pad, box + pad * 2, Math.round(box * 0.26));
+      ctx.fill();
+      drawMark(ctx, pos, pos, box);
+      saveQrPng(canvas);
     }
 
     function openQr() {
