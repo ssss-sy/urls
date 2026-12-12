@@ -1018,12 +1018,12 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       var box = total * 0.22;
       var pad = box * 0.16;
       var pos = (total - box) / 2;
-      return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + total + ' ' + total + '" shape-rendering="crispEdges" role="img" aria-label="رمز QR لموقع My URLs">' +
+      return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + total + ' ' + total + '" role="img" aria-label="رمز QR لموقع My URLs">' +
         '<title>My URLs — ' + siteLabel + '</title>' +
         '<rect width="' + total + '" height="' + total + '" fill="#ffffff"/>' +
-        '<path d="' + cells + '" fill="#241d1a"/>' +
+        '<path d="' + cells + '" fill="#241d1a" shape-rendering="crispEdges"/>' +
         '<rect x="' + (pos - pad) + '" y="' + (pos - pad) + '" width="' + (box + pad * 2) + '" height="' + (box + pad * 2) + '" rx="' + (box * 0.26) + '" fill="#ffffff"/>' +
-        '<image href="' + MARK_URI + '" x="' + pos + '" y="' + pos + '" width="' + box + '" height="' + box + '"/>' +
+        '<use href="#logoMark" x="' + pos + '" y="' + pos + '" width="' + box + '" height="' + box + '"/>' +
         '</svg>';
     }
 
